@@ -1,103 +1,158 @@
 rm(list=ls())
 
-##############
-##############
-#Loads in necessary packages
-##############
-##############
 library(tidyverse)
-source("scripts\\model_functions.R")
 
-##############
-##############
-#Loads in data
-##############
-##############
-hysteresis_outputs <- read.csv("data\\nocluster_outputs_default_params.csv")
-hysteresis_outputs$unique_id_rep <- paste(hysteresis_outputs$prop_cluster, hysteresis_outputs$prop_structure, hysteresis_outputs$rep, sep = "_")
-hysteresis_outputs_cluster <- read.csv("data\\cluster_outputs_default_params.csv")
-hysteresis_outputs_cluster$unique_id_rep <- paste(hysteresis_outputs_cluster$prop_cluster, hysteresis_outputs_cluster$prop_structure, hysteresis_outputs_cluster$rep, sep = "_")
-hysteresis_outputs <- rbind(hysteresis_outputs, hysteresis_outputs_cluster)
+#Sets up our initial values and herbivory values
+init_frame <- expand_grid(c_init = seq(0.1, 0.6, by = 0.05),
+                          m_init = seq(0.1, 0.6, by = 0.05)) %>%
+  filter(c_init + m_init <= 0.9)
+dv_list <- c(0.05, 2, 4, 6)
 
-#Uniform landscape
-uniform_hysteresis <- read.csv("data\\uniform_outputs_default_params.csv")
+################
+#LEFT COLUMN -- LANDSCAPE 0_0.1_4
+################
+time_series <- read.csv("data\\stability_figure_plotting.csv") %>%
+  filter(unique_rep_id == "0_0.1_4") %>%
+  mutate("init" = paste(c_init, m_init, sep = "_"))
 
-#Plot locations for all data points
-plot_locs <- data.frame("quadrant" = c("0", "1", "2", "3", "4"),
-                        "plot_loc" = c(1, 2, 3, 4, 5))
-
-##############
-##############
-#CALCULATE BISTABLE REGIONS
-##############
-##############
-#Default values
-#First  calculate equilibrium values so we  can scale the bistability magnitude
-equilibrium_characteristics_spatial <- hysteresis_outputs %>%
-  group_by(unique_id_rep) %>%
-  reframe(p_struc = mean(p_struc),
-          clump = mean(clump),
-          high_C = mean(high_C_init_high_C),
-          low_C = mean(low_C_init_low_C),
-          high_M = mean(high_M_init_low_C),
-          low_M = mean(low_M_init_high_C))
-#Do the same for the uniform values
-uniform_characteristics <- uniform_hysteresis %>%
-  group_by(unique_id_rep) %>%
-  reframe(p_struc = mean(p_struc),
-          clump = mean(clump),
-          high_C = mean(high_C_init_high_C),
-          low_C = mean(low_C_init_low_C),
-          high_M = mean(high_M_init_low_C),
-          low_M = mean(low_M_init_high_C))
-
-equilibrium_characteristics <- rbind(equilibrium_characteristics_spatial, uniform_characteristics)
-
-#Now we calculate the bistable region of the uniform landscape
-bistable_uniform <- calculate_bistable_region(uniform_hysteresis, unique(uniform_hysteresis$unique_id_rep))[[1]] %>%
-  mutate(quadrant = 0)
-#...and now for the the first landscape
-bistable_dat <- calculate_bistable_region(hysteresis_outputs, unique(hysteresis_outputs$unique_id_rep)[1])[[1]]
-#Then loop over all other landscapes
-for(i in 2:length(unique(hysteresis_outputs$unique_id_rep))){
+#Goes through each herbivory value to make the four panels
+for (j in 1:length(dv_list)){
   
-  bistable_dat <- rbind(bistable_dat, 
-                        calculate_bistable_region(hysteresis_outputs, unique(hysteresis_outputs$unique_id_rep)[i])[[1]])
+  #Creates plot with initial values
+  dev.new()
+  plot(init_frame$m_init, init_frame$c_init, pch = 16, ylim = c(0,0.7), xlim = c(0,0.7), cex = 0.5,
+       xlab = "Macroalgae cover", ylab = "Coral cover", main = paste("Herbivory = ", dv_list[j], sep = ""), cex.lab = 1.4, cex.axis = 1.3)
+
+  #Plots the time series lines
+  for(i in 1:length(unique(time_series$init))){
+    
+    temp <- time_series %>%
+      filter(dv == dv_list[j],
+             init == unique(time_series$init)[i])
+    coords_x <- c(init_frame$m_init[i], temp$mean_m)
+    coords_y <- c(init_frame$c_init[i], temp$mean_c)
+    lines(coords_x, coords_y, col = 'gray80', lwd = 0.85)
+
+  }
+  #Replots the initial conditions so they are over the lines
+  points(init_frame$m_init, init_frame$c_init, pch = 16, cex = 0.5)
   
+  #Plots all the equilibria from all initial conditions
+  for(i in 1:length(unique(time_series$init))){
+    temp <- time_series %>%
+      filter(dv == dv_list[j],
+             init == unique(time_series$init)[i])
+    points(temp$mean_m[nrow(temp)],
+           temp$mean_c[nrow(temp)],
+           pch = 16, col = 'red', cex = 2.5)
+    
+  }
+  
+  #Plots the trajectories and equilibria of the initial conditions used in other analyses
+  #Start with high coral low macro (0.6 coral, 0.1 mi)
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.6_0.1")
+  coords_x <- c(temp$mean_m[1], temp$mean_m)
+  coords_y <- c(temp$mean_c[1], temp$mean_c)
+  lines(coords_x, coords_y, col = 'deepskyblue3', lwd = 2)
+  
+  #Now low coral high macro
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.1_0.6")
+  coords_x <- c(temp$mean_m[1], temp$mean_m)
+  coords_y <- c(temp$mean_c[1], temp$mean_c)
+  lines(coords_x, coords_y, col = 'deepskyblue3', lwd = 2)
+  
+  #Now plot the equilibria
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.6_0.1")
+  points(temp$mean_m[nrow(temp)],
+         temp$mean_c[nrow(temp)],
+         pch = 16, col = 'deepskyblue4', cex = 2.5)
+  
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.1_0.6")
+  points(temp$mean_m[nrow(temp)],
+         temp$mean_c[nrow(temp)],
+         pch = 16, col = 'deepskyblue4', cex = 2.5)
+
 }
 
-#Creates a "quadrant" column that converts the amount of habitat into a category based on 0-25%, 25-50%, etc.
-bistable_dat <- bistable_dat %>%
-  mutate(quadrant = ifelse(p_struc <= 0.25, "4",
-                           ifelse(p_struc > 0.25 & p_struc <= 0.50, "3",
-                                  ifelse(p_struc > 0.5 & p_struc <= 0.75, "2", "1")))) %>%
-  rbind(bistable_uniform) %>%
-  inner_join(equilibrium_characteristics) %>%
-  mutate(prop_possible = median_diff / (high_C - low_C)) %>%
-  left_join(plot_locs, by = "quadrant")
+####################
+#RIGHT COLUMN -- LANDSCAPE 0_0.8_5
+####################
 
-##############
-##############
-#MAKE PLOTS
-##############
-##############
-#Fig S5a --> Bistable range
-dev.new(width = 8, height = 7, noRStudioGD = TRUE)
-par(oma = c(0,2,0,0), xpd = NA)
-boxplot(bistable_range ~ quadrant, data = bistable_dat,
-        xlab = "Amount of reef habitat", ylab = "Range of bistable region (dV)",
-        cex.lab = 2, cex.axis = 1.35, names = c("100%", "75-100%", "50-75%", "25-50%", "0-25%"))
-text(0.5, 2.97, "a)", cex = 2.5)
-points(jitter(bistable_range) ~ jitter(plot_loc), data = bistable_dat[bistable_dat$quadrant != "0",], cex = 1.25, lwd = 2)
-points(bistable_range ~ plot_loc, data = bistable_dat[bistable_dat$quadrant == "0",], cex = 1.25, lwd = 2)
+time_series <- read.csv("data\\stability_figure_plotting.csv") %>%
+  filter(unique_rep_id == "0_0.8_5") %>%
+  mutate("init" = paste(c_init, m_init, sep = "_"))
 
-#Fig S5b --> Bistable magnitude
-dev.new(width = 8, height = 7, noRStudioGD = TRUE)
-par(oma = c(0,2,0,0), xpd = NA)
-boxplot(median_diff ~ quadrant, data = bistable_dat,
-        xlab = "Amount of reef habitat", ylab = "Magnitude of bistable region",
-        cex.lab = 2, cex.axis = 1.35, names = c("100%", "75-100%", "50-75%", "25-50%", "0-25%"),
-        ylim = c(0,0.52))
-text(0.5, 0.51, "b)", cex = 2.5)
-points(jitter(median_diff) ~ jitter(plot_loc), data = bistable_dat[bistable_dat$quadrant != "0",], cex = 1.25, lwd = 2)
-points(median_diff ~ plot_loc, data = bistable_dat[bistable_dat$quadrant == "0",], cex = 1.25, lwd = 2)
+#Goes through each herbivory value to make the four panels
+for (j in 1:length(dv_list)){
+  
+  #Creates plot with initial values
+  dev.new()
+  plot(init_frame$m_init, init_frame$c_init, pch = 16, ylim = c(0,0.7), xlim = c(0,0.7), cex = 0.5,
+       xlab = "Macroalgae cover", ylab = "Coral cover", main = paste("Herbivory = ", dv_list[j], sep = ""), cex.lab = 1.4, cex.axis = 1.3)
+  
+  #Plots the time series lines
+  for(i in 1:length(unique(time_series$init))){
+    
+    temp <- time_series %>%
+      filter(dv == dv_list[j],
+             init == unique(time_series$init)[i])
+    coords_x <- c(init_frame$m_init[i], temp$mean_m)
+    coords_y <- c(init_frame$c_init[i], temp$mean_c)
+    lines(coords_x, coords_y, col = 'gray80', lwd = 0.85)
+    
+  }
+  #Replots the initial conditions so they are over the lines
+  points(init_frame$m_init, init_frame$c_init, pch = 16, cex = 0.5)
+  
+  #Plots all the equilibria from all initial conditions
+  for(i in 1:length(unique(time_series$init))){
+    temp <- time_series %>%
+      filter(dv == dv_list[j],
+             init == unique(time_series$init)[i])
+    points(temp$mean_m[nrow(temp)],
+           temp$mean_c[nrow(temp)],
+           pch = 16, col = 'red', cex = 2.5)
+    
+  }
+  
+  #Plots the trajectories and equilibria of the initial conditions used in other analyses
+  #Start with high coral low macro (0.6 coral, 0.1 mi)
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.6_0.1")
+  coords_x <- c(temp$mean_m[1], temp$mean_m)
+  coords_y <- c(temp$mean_c[1], temp$mean_c)
+  lines(coords_x, coords_y, col = 'deepskyblue3', lwd = 2)
+  
+  #Now low coral high macro
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.1_0.6")
+  coords_x <- c(temp$mean_m[1], temp$mean_m)
+  coords_y <- c(temp$mean_c[1], temp$mean_c)
+  lines(coords_x, coords_y, col = 'deepskyblue3', lwd = 2)
+  
+  #Now plot the equilibria
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.6_0.1")
+  points(temp$mean_m[nrow(temp)],
+         temp$mean_c[nrow(temp)],
+         pch = 16, col = 'deepskyblue4', cex = 2.5)
+  
+  temp <- time_series %>%
+    filter(dv == dv_list[j],
+           init == "0.1_0.6")
+  points(temp$mean_m[nrow(temp)],
+         temp$mean_c[nrow(temp)],
+         pch = 16, col = 'deepskyblue4', cex = 2.5)
+  
+}

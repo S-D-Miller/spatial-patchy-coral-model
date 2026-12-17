@@ -125,98 +125,113 @@ cell_data <- cell_data %>%
          M_abruptness = abs(1 - ((M_range - min_range) / (max_range - min_range))))
 #Landscapes
 landscape_data <- landscape_data %>%
-  mutate(C_abruptness = abs(1 - ((C_range - min_range) / (max_range - min_range))),
-         M_abruptness = abs(1 - ((M_range - min_range) / (max_range - min_range))))
+  mutate(C_abruptness = 1 - ((C_range - min_range) / (max_range - min_range)),
+         M_abruptness = 1 - ((M_range - min_range) / (max_range - min_range)))
 
-#Filters data by amount of habitat for the next plots
-#Cells
-cells_25 <- cell_data %>%
-  filter(p_struc <= .25)
-cells_50 <- cell_data %>%
-  filter(p_struc <= .5 & p_struc > 0.25)
-cells_75 <- cell_data %>%
-  filter(p_struc <= .75 & p_struc > 0.5)
-cells_100 <- cell_data %>%
-  filter(p_struc <= 1 & p_struc > 0.75)
 
-#Landscapes
-landscapes_25 <- landscape_data %>%
-  filter(p_struc <= .25)
-landscapes_50 <- landscape_data %>%
-  filter(p_struc <= .5 & p_struc > 0.25)
-landscapes_75 <- landscape_data %>%
-  filter(p_struc <= .75 & p_struc > 0.5)
-landscapes_100 <- landscape_data %>%
-  filter(p_struc <= 1 & p_struc > 0.75)
+#=============================================================================
+#ABRUPTNESS EXAMPLE
+high_a <- landscape_data[landscape_data$C_abruptness == max(landscape_data$C_abruptness),]
+low_a <- landscape_data[landscape_data$M_abruptness == min(landscape_data$M_abruptness),]
 
-#Calculates breaks and colors
-macro_col <- rgb(0,0.40784313725490196,0.5450980392156862, 0.5)
-coral_col <- rgb(0.9333333333333333, 0.17254901960784313, 0.17254901960784313, 0.5)
-breaks = seq(0,1, by = 0.2)
+coral_col <- "firebrick2"
+macro_col <- "deepskyblue4"
 
-#Makes plots
-###########
-#LANDSCAPES
-###########
-#Overlapping histogram for landscapes with 75-100% habitat
+#Low abruptness
+# 0.1_0.1_10
+low_a_plot <- low_a %>%
+  filter(unique_id_rep == "0.1_0.1_10")
+low_abrupt <- hysteresis_outputs[hysteresis_outputs$unique_id_rep == "0.1_0.1_10",]
+
 dev.new()
-hist(landscapes_100$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "")
-hist(landscapes_100$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 80, "a)", cex = 2.75)
-legend(0.0, 25, c("High C Initial", "High M Initial"), fill = c(coral_col, macro_col), cex = 2)
+plot(low_abrupt$dV[low_abrupt$high_initial_var == "C"],
+     low_abrupt$end_C[low_abrupt$high_initial_var == "C"], type = 'l',
+     xlim = c(0, 6), ylim = c(0, 0.6),
+     ylab = "", xlab = "",
+     col = coral_col, lwd = 3, cex.axis = 1.35)
+points(low_abrupt$dV[low_abrupt$high_initial_var == "Mi"],
+       low_abrupt$end_C[low_abrupt$high_initial_var == "Mi"], type = 'l',
+       col = macro_col, lwd = 3, lty = 2)
+#Points showing the C range
+points(low_a_plot$C_collapse, low_abrupt$end_C[low_abrupt$dV == low_a_plot$C_collapse & low_abrupt$high_initial_var == "C"],
+       cex = 2, col = coral_col, pch = 16)
+points(low_a_plot$C_recover, low_abrupt$end_C[low_abrupt$dV == low_a_plot$C_recover & low_abrupt$high_initial_var == "C"],
+       cex = 2, col = coral_col, pch = 16)
+#Points showing M range
+points(low_a_plot$M_collapse, low_abrupt$end_C[low_abrupt$dV == low_a_plot$M_collapse & low_abrupt$high_initial_var == "Mi"],
+       cex = 2, col = macro_col, pch = 16)
+points(low_a_plot$M_recover, low_abrupt$end_C[low_abrupt$dV == low_a_plot$M_recover & low_abrupt$high_initial_var == "Mi"],
+       cex = 2, col = macro_col, pch = 16)
+#Line showing C range
+segments(low_a_plot$C_collapse, 0.53, low_a_plot$C_recover, 0.53, lwd = 3, col = coral_col)
+#Line showing M range
+segments(low_a_plot$M_collapse, 0.58, low_a_plot$M_recover, 0.58, lwd = 3, col = macro_col)
+#Text showing C range
+text(mean(c(low_a_plot$C_collapse, low_a_plot$C_recover)), 0.548, labels = "Range = 1.75", cex = 1.15)
+#Text showing M range
+text(mean(c(low_a_plot$M_collapse, low_a_plot$M_recover)), 0.598, labels = "Range = 2.00", cex = 1.15)
 
+#Line showing eq breaks
+segments(-100, low_a_plot$high_val, 100, low_a_plot$high_val, lty = 3, lwd = 2)
+segments(-100, low_a_plot$low_val, 100, low_a_plot$low_val, lty = 3, lwd = 2)
 
-#Overlapping histogram for landscapes with 50-75% habitat
+#Margin text
+mtext("Equilibrium coral cover", 2, line = 2.5, cex = 1.75)
+mtext(expression(paste("Herbivory (", d[V], ")")), 1, line = 3.1, cex = 1.75)
+
+#Panel Label
+text(0, 0.6, "a)", cex = 2)
+
+#Legend
+legend('right', col = c(coral_col, macro_col), legend = c("High C", "High M"),
+       lty = c(1,2), lwd = 2.5, cex = 1)
+
+#High abruptness
+# 0.1_0.4_4
+high_a_plot <- high_a %>%
+  filter(unique_id_rep == "0.1_0.4_4")
+high_abrupt <- hysteresis_outputs[hysteresis_outputs$unique_id_rep == "0.1_0.4_4",]
+
+#Makes the plot
 dev.new()
-par(xpd = NA)
-hist(landscapes_75$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "")
-hist(landscapes_75$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 140, "b)", cex = 2.75)
+plot(high_abrupt$dV[high_abrupt$high_initial_var == "C"],
+     high_abrupt$end_C[high_abrupt$high_initial_var == "C"], type = 'l',
+     xlim = c(0, 6), ylim = c(0, 0.6),
+     ylab = "", xlab = "",
+     col = coral_col, lwd = 3, cex.axis = 1.35)
+points(high_abrupt$dV[high_abrupt$high_initial_var == "Mi"],
+       high_abrupt$end_C[high_abrupt$high_initial_var == "Mi"], type = 'l',
+       col = macro_col, lwd = 3, lty = 2)
+#Points showing the C range
+points(high_a_plot$C_collapse, high_abrupt$end_C[high_abrupt$dV == high_a_plot$C_collapse & high_abrupt$high_initial_var == "C"],
+       cex = 2, col = coral_col, pch = 16)
+points(high_a_plot$C_recover, high_abrupt$end_C[high_abrupt$dV == high_a_plot$C_recover & high_abrupt$high_initial_var == "C"],
+       cex = 2, col = coral_col, pch = 16)
+#Points showing M range
+points(high_a_plot$M_collapse, high_abrupt$end_C[high_abrupt$dV == high_a_plot$M_collapse & high_abrupt$high_initial_var == "Mi"],
+       cex = 2, col = macro_col, pch = 16)
+points(high_a_plot$M_recover, high_abrupt$end_C[high_abrupt$dV == high_a_plot$M_recover & high_abrupt$high_initial_var == "Mi"],
+       cex = 2, col = macro_col, pch = 16)
+#Line showing C range
+segments(high_a_plot$C_collapse, 0.53, high_a_plot$C_recover, 0.53, lwd = 3, col = coral_col)
+#Line showing M range
+segments(high_a_plot$M_collapse, 0.58, high_a_plot$M_recover, 0.58, lwd = 3, col = macro_col)
+#Text showing C range
+text(mean(c(high_a_plot$C_collapse, high_a_plot$C_recover)), 0.548, labels = "Range = 0.25", cex = 1.15)
+#Text showing M range
+text(mean(c(high_a_plot$M_collapse, high_a_plot$M_recover)), 0.598, labels = "Range = 1.25", cex = 1.15)
 
-#Overlapping histogram for landscapes with 25-50% habitat
-dev.new()
-hist(landscapes_50$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "", ylim = c(0, 70))
-hist(landscapes_50$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 70, "c)", cex = 2.75)
+#Line showing eq breaks
+segments(-100, high_a_plot$high_val, 100, high_a_plot$high_val, lty = 3, lwd = 2)
+segments(-100, high_a_plot$low_val, 100, high_a_plot$low_val, lty = 3, lwd = 2)
 
-#Overlapping histogram for landscapes with 0-25% habitat
-dev.new()
-hist(landscapes_25$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "", ylim = c(0,60))
-hist(landscapes_25$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 60, "d)", cex = 2.75)
+#Margin text
+mtext("Equilibrium coral cover", 2, line = 2.5, cex = 1.75)
+mtext(expression(paste("Herbivory (", d[V], ")")), 1, line = 3.1, cex = 1.75)
 
+#Panel Label
+text(0, 0.6, "b)", cex = 2)
 
-###########
-#CELLS
-###########
-#Overlapping histogram for cells in landscapes with 75-100% habitat
-dev.new()
-hist(cells_100$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "")
-hist(cells_100$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 15000, "e)", cex = 2.75)
-
-#Overlapping histogram for cells in landscapes with 50-75% habitat
-dev.new()
-hist(cells_75$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "", ylim = c(0,20000))
-hist(cells_75$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 20000, "f)", cex = 2.75)
-
-#Overlapping histogram for cells in landscapes with 25-50% habitat
-dev.new()
-hist(cells_50$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "")
-hist(cells_50$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 10000, "g)", cex = 2.75)
-
-#Overlapping histogram for cells in landscapes with 0-25% habitat
-dev.new()
-hist(cells_25$C_abruptness, freq = T, breaks = breaks, col = coral_col,
-     xlab = "", ylab = "", cex.axis = 1.5, main = "", ylim = c(0,4000))
-hist(cells_25$M_abruptness, freq = T, breaks = breaks, col = macro_col, add = T)
-text(0.01, 4000, "h)", cex = 2.75)
+#Legend
+legend('right', col = c(coral_col, macro_col), legend = c("High C", "High M"),
+       lty = c(1,2), lwd = 2.5, cex = 1)

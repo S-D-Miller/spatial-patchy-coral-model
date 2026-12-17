@@ -75,13 +75,13 @@ julia_assign("tspan", tspan)
 
 #Creates range of values to explore sensitivity
 #The default of each parameter up to +- 20%
-Rc_list <- seq(Rc*.8, Rc*1.2, by = Rc*.05) #default: 0.0165 +-20%
-Rm_list <- seq(Rm*.8, Rm*1.2, by = Rm*.05) #default: 0.0165 +-20%
-pm_list <- seq(pm*.8, pm*1.2, by = pm*.05) #default: 0.0165 +-20%
-y_list <- seq(y*.8, y*1.2, by = y*.05) #default: 0.0165 +-20%
-w_list <- seq(w*.8, w*1.2, by = w*.05) #default: 0.0165 +-20%
-Dc_list <- seq(Dc*.8, Dc*1.2, by = Dc*.05) #default: 0.0165 +-20%
-Di_list <- seq(Di*.8, Di*1.2, by = Di*.05) #default: 0.0165 +-20%
+Rc_list <- c(seq(Rc*.8, Rc*1.2, by = Rc*.05), Rc * 0.1, Rc * 10) #default: 0.0165 +-20%
+Rm_list <- c(seq(Rm*.8, Rm*1.2, by = Rm*.05), Rm * 0.1, Rm * 10) #default: 0.0165 +-20%
+pm_list <- c(seq(pm*.8, pm*1.2, by = pm*.05), pm * 0.1, pm * 10) #default: 0.0165 +-20%
+y_list <- c(seq(y*.8, y*1.2, by = y*.05), y * 0.1, 1) #default: 0.0165 +-20%
+w_list <- c(seq(w*.8, w*1.2, by = w*.05), w* 0.1, 12) #default: 0.0165 +-20%
+Dc_list <- c(seq(Dc*.8, Dc*1.2, by = Dc*.05), Dc * 0.1, Dc * 10) #default: 0.0165 +-20%
+Di_list <- c(seq(Di*.8, Di*1.2, by = Di*.05), Di * 0.1, Di * 10) #default: 0.0165 +-20%
 
 ###################
 ###################
